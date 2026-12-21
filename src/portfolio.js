@@ -1,3 +1,47 @@
+const themeOptions = [...document.querySelectorAll('[data-theme-choice]')];
+const themeSwitch = document.querySelector('.theme-switch');
+function syncTheme(theme, persist = false) {
+  const mode = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = mode;
+  for (const button of themeOptions) button.setAttribute('aria-pressed', String(button.dataset.themeChoice === mode));
+  document.querySelector('meta[name="theme-color"]').content = mode === 'dark' ? '#111720' : '#f7f8fa';
+  if (persist) try { localStorage.setItem('atif-portfolio-theme', mode); } catch {}
+}
+syncTheme(document.documentElement.dataset.theme);
+themeSwitch.hidden = false;
+for (const button of themeOptions) button.addEventListener('click', () => syncTheme(button.dataset.themeChoice, true));
+
+const projectTrack = document.querySelector('#project-track');
+const slides = [...projectTrack.querySelectorAll('.project')];
+const prevProject = document.querySelector('#project-prev');
+const nextProject = document.querySelector('#project-next');
+const projectStatus = document.querySelector('#project-status');
+document.querySelector('.project-controls').hidden = false;
+let activeProject = 0;
+function getProjectOffset(slide) {
+  return slide.offsetLeft - slides[0].offsetLeft;
+}
+function updateProjectState() {
+  activeProject = slides.reduce((nearest, slide, index) => Math.abs(projectTrack.scrollLeft - getProjectOffset(slide)) < Math.abs(projectTrack.scrollLeft - getProjectOffset(slides[nearest])) ? index : nearest, 0);
+  prevProject.disabled = activeProject === 0;
+  nextProject.disabled = activeProject === slides.length - 1;
+  projectStatus.textContent = `${activeProject + 1} / ${slides.length}`;
+}
+function navigateProject(index) {
+  const target = Math.max(0, Math.min(slides.length - 1, index));
+  projectTrack.scrollTo({left: getProjectOffset(slides[target]),behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+}
+prevProject.addEventListener('click', () => navigateProject(activeProject - 1));
+nextProject.addEventListener('click', () => navigateProject(activeProject + 1));
+projectTrack.addEventListener('scroll', updateProjectState, {passive:true});
+projectTrack.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    navigateProject(activeProject + (e.key === 'ArrowRight' ? 1 : -1));
+  }
+});
+updateProjectState();
+
 const canonicalUrl = 'https://atifakhan.github.io/atif/';
 const profileEmail = 'atifat45@gmail.com';
 const profilePhone = '923149881406';
@@ -91,3 +135,4 @@ document.querySelector('#send-whatsapp').addEventListener('click', () => {
   const text = data.message ? messageBody(data) : 'Hi Muhammad Atif, I would like to discuss a project with you.';
   window.open(`https://wa.me/${profilePhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 });
+
